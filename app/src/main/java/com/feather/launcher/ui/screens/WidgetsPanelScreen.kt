@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -134,14 +135,15 @@ fun WidgetsPanelScreen(
                 )
             }
 
-            // Botão deslizante de manutenção com engrenagem alinhado à direita
-            // (espelhando o visual do SlidingSettingsHandle da HomeScreen)
+            // Botão deslizante de manutenção com engrenagem alinhado no topo à direita,
+            // na mesma altura da TopAppBar do SlidingSettingsHandle da HomeScreen
             WidgetsRightSettingsHandle(
                 gridColumns = gridColumns,
                 onSelectGridColumns = onGridColumnsChanged,
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(bottom = 8.dp)
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 8.dp)
             )
         }
     }

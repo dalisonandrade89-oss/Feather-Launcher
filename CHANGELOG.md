@@ -14,6 +14,7 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/)
 
 ### Adicionado
 - **Reordenação de widgets (`WidgetPrefs.kt`, `LauncherViewModel.kt`, `WidgetsPanelScreen.kt`):** opções **Mover para cima** e **Mover para baixo** no diálogo de ações do widget para ajustar a ordem e persistir automaticamente.
+- **Alinhamento superior do botão de grade (`WidgetsPanelScreen.kt`):** `WidgetsRightSettingsHandle` movido para `Alignment.TopEnd` com `statusBarsPadding()` para alinhar na mesma altura do `SlidingSettingsHandle` da `HomeScreen`.
 - **Botão deslizante de manutenção à direita na tela de widgets (`WidgetsPanelScreen.kt`):** mesmo visual e engrenagem do `SlidingSettingsHandle` da Home, alinhado à direita, permitindo alterar dinamicamente a grade da tela de widgets entre 1 e 4 colunas (persistido em `WidgetPrefs`).
 
 ## [1.9.9] - 2026-11-28
