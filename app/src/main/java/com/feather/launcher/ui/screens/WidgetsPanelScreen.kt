@@ -3,6 +3,7 @@ package com.feather.launcher.ui.screens
 import android.appwidget.AppWidgetHostView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -29,12 +30,18 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -85,9 +92,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 @Composable
 fun WidgetsPanelScreen(
     placements: PersistentList<WidgetPlacement>,
+    gridColumns: Int,
     createHostView: (Int) -> AppWidgetHostView?,
     onRemoveWidget: (Int) -> Unit,
     onResizeWidget: (Int, Int, Int) -> Unit,
+    onMoveWidgetUp: (Int) -> Unit,
+    onMoveWidgetDown: (Int) -> Unit,
+    onGridColumnsChanged: (Int) -> Unit,
     loadAvailableWidgets: suspend () -> List<WidgetProviderOption>,
     onWidgetProviderSelected: (WidgetProviderOption, Int, Int) -> Unit,
     modifier: Modifier = Modifier
@@ -103,19 +114,34 @@ fun WidgetsPanelScreen(
             }
         }
     ) { padding ->
-        if (placements.isEmpty()) {
-            EmptyWidgetsState(onAddWidgetClick = { showPicker = true }, padding = padding)
-        } else {
-            WidgetsGrid(
-                placements = placements,
-                createHostView = createHostView,
-                onRemoveWidget = onRemoveWidget,
-                onResizeWidget = onResizeWidget,
-                contentPadding = PaddingValues(
-                    start = 12.dp, end = 12.dp,
-                    top = padding.calculateTopPadding() + 12.dp,
-                    bottom = 96.dp
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (placements.isEmpty()) {
+                EmptyWidgetsState(onAddWidgetClick = { showPicker = true }, padding = padding)
+            } else {
+                WidgetsGrid(
+                    placements = placements,
+                    gridColumns = gridColumns,
+                    createHostView = createHostView,
+                    onRemoveWidget = onRemoveWidget,
+                    onResizeWidget = onResizeWidget,
+                    onMoveWidgetUp = onMoveWidgetUp,
+                    onMoveWidgetDown = onMoveWidgetDown,
+                    contentPadding = PaddingValues(
+                        start = 12.dp, end = 12.dp,
+                        top = padding.calculateTopPadding() + 12.dp,
+                        bottom = 96.dp
+                    )
                 )
+            }
+
+            // Botão deslizante de manutenção com engrenagem alinhado à direita
+            // (espelhando o visual do SlidingSettingsHandle da HomeScreen)
+            WidgetsRightSettingsHandle(
+                gridColumns = gridColumns,
+                onSelectGridColumns = onGridColumnsChanged,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(bottom = 8.dp)
             )
         }
     }
@@ -159,6 +185,9 @@ private fun WidgetsGrid(
     createHostView: (Int) -> AppWidgetHostView?,
     onRemoveWidget: (Int) -> Unit,
     onResizeWidget: (Int, Int, Int) -> Unit,
+    onMoveWidgetUp: (Int) -> Unit,
+    onMoveWidgetDown: (Int) -> Unit,
+    onGridColumnsChanged: (Int) -> Unit,
     contentPadding: PaddingValues
 ) {
     val spacing = 8.dp
@@ -177,8 +206,8 @@ private fun WidgetsGrid(
             .verticalScroll(rememberScrollState())
             .padding(contentPadding)
     ) {
-        val totalSpacing = spacing * (WidgetPrefs.GRID_COLUMNS - 1)
-        val cellWidth = (maxWidth - totalSpacing) / WidgetPrefs.GRID_COLUMNS
+        val totalSpacing = spacing * (safeColumns - 1)
+        val cellWidth = (maxWidth - totalSpacing) / safeColumns
 
         Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
             rows.forEach { row ->
@@ -196,12 +225,17 @@ private fun WidgetsGrid(
                         // isso, fazendo o Compose descartar e recriar o nó
                         // certo quando a lista muda.
                         key(placement.appWidgetId) {
-                            val itemWidth = cellWidth * placement.spanX + spacing * (placement.spanX - 1)
+                            val effectiveSpanX = placement.spanX.coerceIn(1, safeColumns)
+                            val itemWidth = cellWidth * effectiveSpanX + spacing * (effectiveSpanX - 1)
                             Box(modifier = Modifier.width(itemWidth)) {
                                 WidgetCard(
                                     placement = placement,
                                     createHostView = createHostView,
                                     onRemove = { onRemoveWidget(placement.appWidgetId) },
+                                    canMoveUp = placements.indexOfFirst { it.appWidgetId == placement.appWidgetId } > 0,
+                                    canMoveDown = placements.indexOfFirst { it.appWidgetId == placement.appWidgetId } in 0 until placements.lastIndex,
+                                    onMoveUp = { onMoveWidgetUp(placement.appWidgetId) },
+                                    onMoveDown = { onMoveWidgetDown(placement.appWidgetId) },
                                     onResize = { spanX, spanY -> onResizeWidget(placement.appWidgetId, spanX, spanY) }
                                 )
                             }
@@ -247,6 +281,10 @@ private fun WidgetCard(
     placement: WidgetPlacement,
     createHostView: (Int) -> AppWidgetHostView?,
     onRemove: () -> Unit,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
     onResize: (Int, Int) -> Unit
 ) {
     var failedToLoad by remember(placement.appWidgetId) { mutableStateOf(false) }
@@ -294,6 +332,16 @@ private fun WidgetCard(
 
     if (showActionsDialog) {
         WidgetActionsDialog(
+            canMoveUp = canMoveUp,
+            canMoveDown = canMoveDown,
+            onMoveUpClick = {
+                showActionsDialog = false
+                onMoveUp()
+            },
+            onMoveDownClick = {
+                showActionsDialog = false
+                onMoveDown()
+            },
             onDismiss = { showActionsDialog = false },
             onResizeClick = {
                 showActionsDialog = false
@@ -399,6 +447,10 @@ private suspend fun PointerInputScope.detectLongPress(durationMs: Long, onLongPr
 /** Diálogo compacto com as duas ações de um widget já adicionado. */
 @Composable
 private fun WidgetActionsDialog(
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUpClick: () -> Unit,
+    onMoveDownClick: () -> Unit,
     onDismiss: () -> Unit,
     onResizeClick: () -> Unit,
     onRemoveClick: () -> Unit
@@ -409,6 +461,12 @@ private fun WidgetActionsDialog(
                 .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
                 .padding(vertical = 8.dp)
         ) {
+            if (canMoveUp) {
+                WidgetActionRow(label = "Mover para cima", onClick = onMoveUpClick)
+            }
+            if (canMoveDown) {
+                WidgetActionRow(label = "Mover para baixo", onClick = onMoveDownClick)
+            }
             WidgetActionRow(label = "Alterar tamanho", onClick = onResizeClick)
             WidgetActionRow(
                 label = "Remover",
@@ -657,4 +715,114 @@ private fun SizeAdjustDialog(
             TextButton(onClick = onDismiss) { Text("Cancelar") }
         }
     )
+}
+
+
+/**
+ * Botão deslizante de manutenção na borda direita da tela de widgets,
+ * espelhando o visual do SlidingSettingsHandle da HomeScreen.
+ * Ao expandir e tocar na engrenagem, permite alterar a grade de colunas.
+ */
+@Composable
+private fun WidgetsRightSettingsHandle(
+    gridColumns: Int,
+    onSelectGridColumns: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var handleExpanded by remember { mutableStateOf(false) }
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    val pillShape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
+    val accent = MaterialTheme.colorScheme.primary
+    val containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)
+
+    Box(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .padding(vertical = 6.dp)
+                .clip(pillShape)
+                .background(containerColor)
+                .border(
+                    width = 1.dp,
+                    color = accent.copy(alpha = if (handleExpanded || menuExpanded) 0.5f else 0.25f),
+                    shape = pillShape
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (handleExpanded || menuExpanded) {
+                Box(
+                    modifier = Modifier
+                        .width(24.dp)
+                        .height(38.dp)
+                        .clickable {
+                            menuExpanded = false
+                            handleExpanded = false
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = "Recolher aba de grade de widgets",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = "Alterar grade de widgets",
+                        tint = if (menuExpanded) accent else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .height(34.dp)
+                        .clickable { handleExpanded = true }
+                        .padding(start = 6.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = "Mostrar configurações da grade de widgets",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .height(16.dp)
+                            .clip(CircleShape)
+                            .background(accent)
+                    )
+                }
+            }
+        }
+
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false }
+        ) {
+            (WidgetPrefs.MIN_GRID_COLUMNS..WidgetPrefs.MAX_GRID_COLUMNS).forEach { cols ->
+                val label = if (cols == 1) "Grade: 1 coluna" else "Grade: $cols colunas"
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = if (cols == gridColumns) "$label  ✓" else label,
+                            color = if (cols == gridColumns) accent else MaterialTheme.colorScheme.onSurface
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        handleExpanded = false
+                        onSelectGridColumns(cols)
+                    }
+                )
+            }
+        }
+    }
 }

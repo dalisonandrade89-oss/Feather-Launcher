@@ -193,6 +193,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _widgetPlacements = MutableStateFlow<PersistentList<WidgetPlacement>>(persistentListOf())
     val widgetPlacements: StateFlow<PersistentList<WidgetPlacement>> = _widgetPlacements
 
+    private val _widgetGridColumns = MutableStateFlow(widgetPrefs.getGridColumns())
+    val widgetGridColumns: StateFlow<Int> = _widgetGridColumns
+
     fun onWidgetAdded(appWidgetId: Int, spanX: Int, spanY: Int) {
         widgetPrefs.addPlacement(appWidgetId, spanX, spanY)
         _widgetPlacements.value = widgetPrefs.getPlacements().toPersistentList()
@@ -206,6 +209,23 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun onWidgetResized(appWidgetId: Int, spanX: Int, spanY: Int) {
         widgetPrefs.updateSpan(appWidgetId, spanX, spanY)
         _widgetPlacements.value = widgetPrefs.getPlacements().toPersistentList()
+    }
+
+    fun onWidgetMoveUp(appWidgetId: Int) {
+        if (widgetPrefs.movePlacement(appWidgetId, -1)) {
+            _widgetPlacements.value = widgetPrefs.getPlacements().toPersistentList()
+        }
+    }
+
+    fun onWidgetMoveDown(appWidgetId: Int) {
+        if (widgetPrefs.movePlacement(appWidgetId, +1)) {
+            _widgetPlacements.value = widgetPrefs.getPlacements().toPersistentList()
+        }
+    }
+
+    fun onWidgetGridColumnsChanged(columns: Int) {
+        widgetPrefs.setGridColumns(columns)
+        _widgetGridColumns.value = widgetPrefs.getGridColumns()
     }
 
     // ---------- Aparência ----------

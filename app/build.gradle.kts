@@ -14,8 +14,8 @@ plugins {
 // (BuildConfig.VERSION_NAME) usam estas mesmas variáveis, então nunca
 // ficam dessincronizados.
 // ---------------------------------------------------------------------
-val appVersionCode = 25
-val appVersionName = "1.9.9"
+val appVersionCode = 26
+val appVersionName = "1.10.0"
 
 android {
     namespace = "com.feather.launcher"

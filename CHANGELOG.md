@@ -10,6 +10,12 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/)
 - **MINOR** — funcionalidade nova, compatível com o que já existia
 - **PATCH** — correção de bug ou de performance, sem funcionalidade nova
 
+## [1.10.0] - 2026-12-21
+
+### Adicionado
+- **Reordenação de widgets (`WidgetPrefs.kt`, `LauncherViewModel.kt`, `WidgetsPanelScreen.kt`):** opções **Mover para cima** e **Mover para baixo** no diálogo de ações do widget para ajustar a ordem e persistir automaticamente.
+- **Botão deslizante de manutenção à direita na tela de widgets (`WidgetsPanelScreen.kt`):** mesmo visual e engrenagem do `SlidingSettingsHandle` da Home, alinhado à direita, permitindo alterar dinamicamente a grade da tela de widgets entre 1 e 4 colunas (persistido em `WidgetPrefs`).
+
 ## [1.9.9] - 2026-11-28
 
 ### Alterado

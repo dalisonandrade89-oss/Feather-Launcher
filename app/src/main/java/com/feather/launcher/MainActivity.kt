@@ -122,6 +122,7 @@ class MainActivity : ComponentActivity() {
                     val lastNotification by viewModel.lastNotification.collectAsStateWithLifecycle()
                     val appsWithNotifications by viewModel.appsWithNotifications.collectAsStateWithLifecycle()
                     val widgetPlacements by viewModel.widgetPlacements.collectAsStateWithLifecycle()
+                    val widgetGridColumns by viewModel.widgetGridColumns.collectAsStateWithLifecycle()
                     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
 
                     LaunchedEffect(updateState, canInstallPackages) {
@@ -168,9 +169,13 @@ class MainActivity : ComponentActivity() {
                         onOpenAppInfo = ::openAppInfoScreen,
                         onRemoveAppFromCurrentSpace = viewModel::removeAppFromCurrentSpace,
                         widgetPlacements = widgetPlacements,
+                        widgetGridColumns = widgetGridColumns,
                         createWidgetHostView = widgetHostManager::createHostView,
                         onRemoveWidget = ::removeWidget,
                         onResizeWidget = { id, spanX, spanY -> viewModel.onWidgetResized(id, spanX, spanY) },
+                        onMoveWidgetUp = { id -> viewModel.onWidgetMoveUp(id) },
+                        onMoveWidgetDown = { id -> viewModel.onWidgetMoveDown(id) },
+                        onWidgetGridColumnsChanged = { cols -> viewModel.onWidgetGridColumnsChanged(cols) },
                         loadAvailableWidgets = ::loadAvailableWidgets,
                         onWidgetProviderSelected = ::onWidgetProviderSelected
                     )

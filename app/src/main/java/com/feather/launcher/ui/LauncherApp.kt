@@ -88,9 +88,13 @@ fun LauncherApp(
     onOpenAppInfo: (AppInfo) -> Unit,
     onRemoveAppFromCurrentSpace: (AppInfo) -> Unit,
     widgetPlacements: PersistentList<WidgetPlacement>,
+    widgetGridColumns: Int,
     createWidgetHostView: (Int) -> AppWidgetHostView?,
     onRemoveWidget: (Int) -> Unit,
     onResizeWidget: (Int, Int, Int) -> Unit,
+    onMoveWidgetUp: (Int) -> Unit,
+    onMoveWidgetDown: (Int) -> Unit,
+    onWidgetGridColumnsChanged: (Int) -> Unit,
     loadAvailableWidgets: suspend () -> List<WidgetProviderOption>,
     onWidgetProviderSelected: (WidgetProviderOption, Int, Int) -> Unit
 ) {
@@ -134,9 +138,13 @@ fun LauncherApp(
             when (page) {
                 PAGE_WIDGETS -> WidgetsPanelScreen(
                     placements = widgetPlacements,
+                    gridColumns = widgetGridColumns,
                     createHostView = createWidgetHostView,
                     onRemoveWidget = onRemoveWidget,
                     onResizeWidget = onResizeWidget,
+                    onMoveWidgetUp = onMoveWidgetUp,
+                    onMoveWidgetDown = onMoveWidgetDown,
+                    onGridColumnsChanged = onWidgetGridColumnsChanged,
                     loadAvailableWidgets = loadAvailableWidgets,
                     onWidgetProviderSelected = onWidgetProviderSelected
                 )
