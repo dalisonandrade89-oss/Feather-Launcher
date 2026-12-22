@@ -182,16 +182,17 @@ private fun packIntoRows(placements: List<WidgetPlacement>, columns: Int): List<
 @Composable
 private fun WidgetsGrid(
     placements: PersistentList<WidgetPlacement>,
+    gridColumns: Int,
     createHostView: (Int) -> AppWidgetHostView?,
     onRemoveWidget: (Int) -> Unit,
     onResizeWidget: (Int, Int, Int) -> Unit,
     onMoveWidgetUp: (Int) -> Unit,
     onMoveWidgetDown: (Int) -> Unit,
-    onGridColumnsChanged: (Int) -> Unit,
     contentPadding: PaddingValues
 ) {
     val spacing = 8.dp
-    val rows = remember(placements) { packIntoRows(placements, WidgetPrefs.GRID_COLUMNS) }
+    val safeColumns = gridColumns.coerceIn(WidgetPrefs.MIN_GRID_COLUMNS, WidgetPrefs.MAX_GRID_COLUMNS)
+    val rows = remember(placements, safeColumns) { packIntoRows(placements, safeColumns) }
 
     // FIX #15 (revertido na v1.4.4): NestedScrollInteropConnection foi
     // adicionada aqui para tentar deixar listas nativas dentro de
